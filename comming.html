@@ -1,0 +1,736 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SparkndCircuit - Coming Soon</title>
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Space Grotesk', sans-serif;
+            background: #000;
+            color: #fff;
+            overflow: hidden;
+            cursor: none;
+        }
+
+        /* Custom Cursor */
+        .cursor {
+            width: 20px;
+            height: 20px;
+            border: 2px solid #00ffff;
+            border-radius: 50%;
+            position: fixed;
+            pointer-events: none;
+            z-index: 9999;
+            transition: all 0.1s ease;
+            mix-blend-mode: difference;
+        }
+
+        .cursor-follower {
+            width: 8px;
+            height: 8px;
+            background: #00ffff;
+            border-radius: 50%;
+            position: fixed;
+            pointer-events: none;
+            z-index: 9999;
+            transition: all 0.15s ease;
+        }
+
+        /* Canvas for particles */
+        #particleCanvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+        }
+
+        /* Brand Name at Top */
+        .brand-name-top {
+            position: fixed;
+            top: 3rem;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 100;
+            text-align: center;
+        }
+
+        .brand-name {
+            font-size: clamp(2rem, 6vw, 4rem);
+            font-weight: 700;
+            letter-spacing: -2px;
+            position: relative;
+            display: inline-block;
+            background: linear-gradient(45deg, #00ffff, #ff00ff, #00ffff);
+            background-size: 200% 200%;
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            animation: gradientShift 3s ease infinite;
+        }
+
+        .tagline {
+            font-size: clamp(0.9rem, 2vw, 1.3rem);
+            font-weight: 400;
+            letter-spacing: 2px;
+            color: #00ffff;
+            opacity: 0.8;
+            margin-top: 1rem;
+            animation: fadeInOut 3s ease-in-out infinite;
+        }
+
+        @keyframes fadeInOut {
+            0%, 100% { opacity: 0.6; }
+            50% { opacity: 1; }
+        }
+
+        @keyframes gradientShift {
+            0%, 100% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+        }
+
+        .brand-name::before,
+        .brand-name::after {
+            content: attr(data-text);
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: inherit;
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .brand-name::before {
+            animation: glitch1 2.5s infinite;
+            clip-path: polygon(0 0, 100% 0, 100% 45%, 0 45%);
+        }
+
+        .brand-name::after {
+            animation: glitch2 2.5s infinite;
+            clip-path: polygon(0 55%, 100% 55%, 100% 100%, 0 100%);
+        }
+
+        @keyframes glitch1 {
+            0%, 90%, 100% { transform: translate(0); }
+            92% { transform: translate(-2px, 2px); }
+            94% { transform: translate(2px, -2px); }
+        }
+
+        @keyframes glitch2 {
+            0%, 90%, 100% { transform: translate(0); }
+            92% { transform: translate(2px, -2px); }
+            94% { transform: translate(-2px, 2px); }
+        }
+
+        /* Logo floating around */
+        .logo-img {
+            max-width: 200px;
+            width: 100%;
+            filter: drop-shadow(0 0 30px rgba(0, 255, 255, 0.5));
+            position: fixed;
+            top: 10%;
+            left: 10%;
+            z-index: 100;
+            animation: floatAround 30s ease-in-out infinite, float 6s ease-in-out infinite;
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0px) rotateZ(0deg); }
+            25% { transform: translateY(-20px) rotateZ(2deg); }
+            50% { transform: translateY(0px) rotateZ(0deg); }
+            75% { transform: translateY(-10px) rotateZ(-2deg); }
+        }
+
+        @keyframes floatAround {
+            0% {
+                top: 10%;
+                left: 10%;
+            }
+            25% {
+                top: 15%;
+                left: 70%;
+            }
+            50% {
+                top: 60%;
+                left: 75%;
+            }
+            75% {
+                top: 70%;
+                left: 15%;
+            }
+            100% {
+                top: 10%;
+                left: 10%;
+            }
+        }
+
+        /* Countdown Timer - Centered */
+        .countdown-wrapper {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            z-index: 10;
+            perspective: 1000px;
+        }
+
+        .countdown {
+            display: flex;
+            gap: clamp(1.5rem, 4vw, 3rem);
+            justify-content: center;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
+        .time-box {
+            position: relative;
+            text-align: center;
+            transform-style: preserve-3d;
+            transition: transform 0.5s ease;
+            background: rgba(0, 255, 255, 0.05);
+            border: 2px solid rgba(0, 255, 255, 0.2);
+            border-radius: 20px;
+            padding: 1.5rem 2rem;
+            backdrop-filter: blur(10px);
+            box-shadow: 0 8px 32px rgba(0, 255, 255, 0.1);
+            min-width: 120px;
+        }
+
+        .time-box:hover {
+            transform: rotateY(10deg) rotateX(5deg) scale(1.05);
+            border-color: rgba(0, 255, 255, 0.5);
+            box-shadow: 0 12px 48px rgba(0, 255, 255, 0.3);
+        }
+
+        .time-value {
+            font-size: clamp(2.5rem, 8vw, 5rem);
+            font-weight: 700;
+            line-height: 1;
+            background: linear-gradient(180deg, #fff 0%, #00ffff 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            position: relative;
+            text-shadow: 0 0 30px rgba(0, 255, 255, 0.5);
+            filter: drop-shadow(0 4px 20px rgba(0, 255, 255, 0.3));
+            display: block;
+            margin-bottom: 0.5rem;
+        }
+
+        .time-label {
+            font-size: clamp(0.8rem, 2vw, 1.1rem);
+            text-transform: uppercase;
+            letter-spacing: 3px;
+            color: #00ffff;
+            margin-top: 0.5rem;
+            font-weight: 500;
+        }
+
+        .time-separator {
+            font-size: clamp(2rem, 6vw, 4rem);
+            color: #00ffff;
+            opacity: 0.5;
+            align-self: center;
+            animation: pulse 2s ease-in-out infinite;
+            margin: 0 -0.5rem;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 0.3; }
+            50% { opacity: 0.8; }
+        }
+
+        /* Morphing shapes background */
+        .morph-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 0;
+            overflow: hidden;
+        }
+
+        .morph-shape {
+            position: absolute;
+            border-radius: 50%;
+            filter: blur(100px);
+            opacity: 0.2;
+            animation: morph 15s ease-in-out infinite;
+        }
+
+        .morph-shape:nth-child(1) {
+            width: 500px;
+            height: 500px;
+            background: radial-gradient(circle, #00ffff 0%, transparent 70%);
+            top: -250px;
+            left: -250px;
+            animation-delay: 0s;
+        }
+
+        .morph-shape:nth-child(2) {
+            width: 400px;
+            height: 400px;
+            background: radial-gradient(circle, #ff00ff 0%, transparent 70%);
+            bottom: -200px;
+            right: -200px;
+            animation-delay: 5s;
+        }
+
+        .morph-shape:nth-child(3) {
+            width: 600px;
+            height: 600px;
+            background: radial-gradient(circle, #00ff00 0%, transparent 70%);
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            animation-delay: 10s;
+        }
+
+        @keyframes morph {
+            0%, 100% {
+                border-radius: 50% 50% 50% 50%;
+                transform: translate(0, 0) rotate(0deg);
+            }
+            25% {
+                border-radius: 60% 40% 60% 40%;
+                transform: translate(50px, 50px) rotate(90deg);
+            }
+            50% {
+                border-radius: 40% 60% 40% 60%;
+                transform: translate(-50px, 50px) rotate(180deg);
+            }
+            75% {
+                border-radius: 50% 50% 60% 40%;
+                transform: translate(-50px, -50px) rotate(270deg);
+            }
+        }
+
+        /* Contact Section */
+        .contact-section {
+            position: fixed;
+            bottom: 2rem;
+            left: 0;
+            right: 0;
+            display: flex;
+            justify-content: center;
+            gap: 3rem;
+            z-index: 10;
+            flex-wrap: wrap;
+            padding: 0 2rem;
+        }
+
+        .contact-item {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-size: 0.9rem;
+            color: #666;
+            transition: all 0.3s ease;
+            text-decoration: none;
+        }
+
+        .contact-item:hover {
+            color: #00ffff;
+            transform: translateY(-3px);
+        }
+
+        .contact-icon {
+            font-size: 1.2rem;
+        }
+
+        /* Social Links - Floating on sides */
+        .social-left, .social-right {
+            position: fixed;
+            top: 50%;
+            transform: translateY(-50%);
+            display: flex;
+            flex-direction: column;
+            gap: 1.5rem;
+            z-index: 10;
+        }
+
+        .social-left { left: 2rem; }
+        .social-right { right: 2rem; }
+
+        .social-link {
+            width: 50px;
+            height: 50px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border: 1px solid #333;
+            border-radius: 50%;
+            color: #666;
+            text-decoration: none;
+            transition: all 0.4s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .social-link::before {
+            content: '';
+            position: absolute;
+            width: 0;
+            height: 100%;
+            background: linear-gradient(45deg, #00ffff, #ff00ff);
+            transition: width 0.4s ease;
+            left: 0;
+            top: 0;
+            z-index: -1;
+        }
+
+        .social-link:hover::before {
+            width: 100%;
+        }
+
+        .social-link:hover {
+            color: #fff;
+            border-color: #00ffff;
+            transform: scale(1.2) rotate(360deg);
+        }
+
+        /* Loading bar animation */
+        .progress-bar {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            height: 2px;
+            background: #111;
+            z-index: 1000;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #00ffff, #ff00ff, #00ffff);
+            background-size: 200% 100%;
+            animation: progressAnim 3s ease-in-out infinite;
+            width: 0%;
+        }
+
+        @keyframes progressAnim {
+            0%, 100% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .brand-name-top {
+                top: 1.5rem;
+            }
+
+            .brand-name {
+                font-size: clamp(1.5rem, 5vw, 2.5rem);
+            }
+
+            .tagline {
+                font-size: clamp(0.7rem, 1.5vw, 1rem);
+            }
+
+            .countdown {
+                gap: 1rem;
+            }
+
+            .time-box {
+                padding: 1.2rem 1.5rem;
+                min-width: 90px;
+            }
+
+            .logo-img {
+                position: relative;
+                animation: float 6s ease-in-out infinite;
+                top: auto;
+                left: auto;
+                max-width: 120px;
+                margin: 5rem auto 2rem;
+                display: block;
+            }
+
+            .social-left, .social-right {
+                display: none;
+            }
+
+            .contact-section {
+                bottom: 1rem;
+                gap: 1.5rem;
+            }
+
+            body {
+                cursor: auto;
+            }
+
+            .cursor, .cursor-follower {
+                display: none;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Custom Cursor -->
+    <div class="cursor"></div>
+    <div class="cursor-follower"></div>
+
+    <!-- Morphing Background Shapes -->
+    <div class="morph-container">
+        <div class="morph-shape"></div>
+        <div class="morph-shape"></div>
+        <div class="morph-shape"></div>
+    </div>
+
+    <!-- Particle Canvas -->
+    <canvas id="particleCanvas"></canvas>
+
+    <!-- Brand Name at Top -->
+    <div class="brand-name-top">
+        <h1 class="brand-name" data-text="SparkndCircuit">SparkndCircuit</h1>
+        <p class="tagline">Something Amazing is Coming Soon</p>
+    </div>
+
+    <!-- Logo - Floating Around -->
+    <img src="logo.png" alt="SparkndCircuit" class="logo-img">
+
+    <!-- Countdown Timer - Centered (Hours, Minutes, Seconds only) -->
+    <div class="countdown-wrapper">
+        <div class="countdown">
+            <div class="time-box">
+                <div class="time-value" id="hours">00</div>
+                <div class="time-label">Hours</div>
+            </div>
+            <div class="time-separator">:</div>
+            <div class="time-box">
+                <div class="time-value" id="minutes">00</div>
+                <div class="time-label">Minutes</div>
+            </div>
+            <div class="time-separator">:</div>
+            <div class="time-box">
+                <div class="time-value" id="seconds">00</div>
+                <div class="time-label">Seconds</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Social Links - Left Side -->
+    <div class="social-left">
+        <a href="#" id="instagramLink" class="social-link" title="Instagram">📷</a>
+        <a href="#" id="emailLink" class="social-link" title="Email"✉️</a>
+    </div>
+
+    <!-- Social Links - Right Side -->
+    <div class="social-right">
+        <a href="#" id="phoneLink" class="social-link" title="Phone">📞</a>
+        <a href="#" id="locationLink" class="social-link" title="Location">📍</a>
+    </div>
+
+    <!-- Contact Info Bottom -->
+    <div class="contact-section">
+        <a href="#" id="emailContact" class="contact-item">
+            <span class="contact-icon">📧</span>
+            <span id="emailText">sparkcircuit.electronics@gmail.com</span>
+        </a>
+        <a href="#" id="instagramContact" class="contact-item">
+            <span class="contact-icon">📱</span>
+            <span id="instagramText">sparkndcircuit</span>
+        </a>
+        <span class="contact-item">
+            <span class="contact-icon">📞</span>
+            <span id="phoneText">+91 7975461791</span>
+        </span>
+    </div>
+
+    <!-- Progress Bar -->
+    <div class="progress-bar">
+        <div class="progress-fill" id="progressBar"></div>
+    </div>
+
+    <script>
+        // ==================== SETTINGS ====================
+        // EDIT THIS: Set your launch date (Format: 'YYYY-MM-DD' or 'YYYY-MM-DDTHH:MM:SS')
+        // Set to 5 minutes from now for testing
+        const now = new Date();
+        now.setMinutes(now.getMinutes() + 5);
+        const LAUNCH_DATE = now.getTime();
+
+        // EDIT THIS: Your main website URL (where to redirect after countdown)
+        // Change this to your actual domain name
+        const MAIN_WEBSITE_URL = 'https://sparkndcircuit.com';
+        
+        // EDIT THIS: Your social media and contact info
+        const INSTAGRAM_HANDLE = '@sparkandcircuit';
+        const CONTACT_EMAIL = 'sparkcircuit.electronics@gmail.com';
+        const CONTACT_PHONE = '+91 7975461791';
+        const LOCATION = 'Bengaluru, India';
+        const LOCATION_MAP_URL = 'https://maps.app.goo.gl/naC9sagHR57yy4q99';
+        // ==================================================
+
+        // Apply settings to social links
+        document.getElementById('instagramLink').href = `https://instagram.com/${INSTAGRAM_HANDLE}`;
+        document.getElementById('emailLink').href = `mailto:${CONTACT_EMAIL}`;
+        document.getElementById('phoneLink').href = `tel:${CONTACT_PHONE.replace(/\s/g, '')}`;
+        document.getElementById('locationLink').href = LOCATION_MAP_URL;
+        document.getElementById('emailContact').href = `mailto:${CONTACT_EMAIL}`;
+        document.getElementById('instagramContact').href = `https://instagram.com/${INSTAGRAM_HANDLE}`;
+        
+        document.getElementById('emailText').textContent = CONTACT_EMAIL;
+        document.getElementById('instagramText').textContent = `@${INSTAGRAM_HANDLE}`;
+        document.getElementById('phoneText').textContent = CONTACT_PHONE;
+
+        // Custom Cursor
+        const cursor = document.querySelector('.cursor');
+        const cursorFollower = document.querySelector('.cursor-follower');
+
+        document.addEventListener('mousemove', (e) => {
+            cursor.style.left = e.clientX + 'px';
+            cursor.style.top = e.clientY + 'px';
+            
+            setTimeout(() => {
+                cursorFollower.style.left = e.clientX + 6 + 'px';
+                cursorFollower.style.top = e.clientY + 6 + 'px';
+            }, 100);
+        });
+
+        // Interactive elements cursor effect
+        document.querySelectorAll('a, button, input').forEach(el => {
+            el.addEventListener('mouseenter', () => {
+                cursor.style.transform = 'scale(1.5)';
+                cursor.style.borderColor = '#ff00ff';
+            });
+            el.addEventListener('mouseleave', () => {
+                cursor.style.transform = 'scale(1)';
+                cursor.style.borderColor = '#00ffff';
+            });
+        });
+
+        // Particle System
+        const canvas = document.getElementById('particleCanvas');
+        const ctx = canvas.getContext('2d');
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+
+        const particles = [];
+        const particleCount = 100;
+
+        class Particle {
+            constructor() {
+                this.x = Math.random() * canvas.width;
+                this.y = Math.random() * canvas.height;
+                this.vx = (Math.random() - 0.5) * 0.5;
+                this.vy = (Math.random() - 0.5) * 0.5;
+                this.radius = Math.random() * 2;
+                this.alpha = Math.random() * 0.5 + 0.2;
+            }
+
+            update() {
+                this.x += this.vx;
+                this.y += this.vy;
+
+                if (this.x < 0 || this.x > canvas.width) this.vx *= -1;
+                if (this.y < 0 || this.y > canvas.height) this.vy *= -1;
+            }
+
+            draw() {
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
+                ctx.fillStyle = `rgba(0, 255, 255, ${this.alpha})`;
+                ctx.fill();
+            }
+        }
+
+        for (let i = 0; i < particleCount; i++) {
+            particles.push(new Particle());
+        }
+
+        function animateParticles() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            
+            particles.forEach((particle, i) => {
+                particle.update();
+                particle.draw();
+
+                particles.slice(i + 1).forEach(otherParticle => {
+                    const dx = particle.x - otherParticle.x;
+                    const dy = particle.y - otherParticle.y;
+                    const distance = Math.sqrt(dx * dx + dy * dy);
+
+                    if (distance < 100) {
+                        ctx.beginPath();
+                        ctx.moveTo(particle.x, particle.y);
+                        ctx.lineTo(otherParticle.x, otherParticle.y);
+                        ctx.strokeStyle = `rgba(0, 255, 255, ${0.2 * (1 - distance / 100)})`;
+                        ctx.lineWidth = 0.5;
+                        ctx.stroke();
+                    }
+                });
+            });
+
+            requestAnimationFrame(animateParticles);
+        }
+
+        animateParticles();
+
+        window.addEventListener('resize', () => {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        });
+
+        // Countdown Timer (Hours, Minutes, Seconds only)
+        function updateCountdown() {
+            const now = new Date().getTime();
+            const distance = LAUNCH_DATE - now;
+
+            if (distance < 0) {
+                window.location.href = MAIN_WEBSITE_URL;
+                return;
+            }
+
+            const hours = Math.floor(distance / (1000 * 60 * 60));
+            const minutes = Math.floor((distance % (1000 * 60 * 60)) / (1000 * 60));
+            const seconds = Math.floor((distance % (1000 * 60)) / 1000);
+
+            document.getElementById('hours').textContent = String(hours).padStart(2, '0');
+            document.getElementById('minutes').textContent = String(minutes).padStart(2, '0');
+            document.getElementById('seconds').textContent = String(seconds).padStart(2, '0');
+
+            // Update progress bar
+            const totalTime = LAUNCH_DATE - new Date().setHours(0, 0, 0, 0);
+            const elapsed = new Date().getTime() - new Date().setHours(0, 0, 0, 0);
+            const progress = (elapsed / totalTime) * 100;
+            document.getElementById('progressBar').style.width = Math.min(progress, 100) + '%';
+        }
+
+        updateCountdown();
+        setInterval(updateCountdown, 1000);
+
+        // 3D tilt effect on countdown boxes
+        document.querySelectorAll('.time-box').forEach(box => {
+            box.addEventListener('mousemove', (e) => {
+                const rect = box.getBoundingClientRect();
+                const x = e.clientX - rect.left;
+                const y = e.clientY - rect.top;
+                
+                const centerX = rect.width / 2;
+                const centerY = rect.height / 2;
+                
+                const rotateX = (y - centerY) / 10;
+                const rotateY = (centerX - x) / 10;
+                
+                box.style.transform = `perspective(1000px) rotateX(${rotateX}deg) rotateY(${rotateY}deg)`;
+            });
+            
+            box.addEventListener('mouseleave', () => {
+                box.style.transform = 'perspective(1000px) rotateX(0) rotateY(0)';
+            });
+        });
+    </script>
+</body>
+</html>
